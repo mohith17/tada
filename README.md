@@ -40,6 +40,10 @@ python -m tada snapshot --index SENSEX --strikes 3
 
 The snapshot reads the index master itself. It saves the expiry list, futures search, chain and full quotes for spot and the returned contracts. To select a different listed expiry add `--expiry YYYY-MM-DD` with `--index NIFTY` or `--index SENSEX`. The chain supports 1–50 strikes per side. Run separate commands to capture multiple expiries.
 
+### Capture five-level market depth
+
+Use `python -m tada depth NFO_51011 BFO_1100001` with **current contract codes** from your snapshot in place of the examples. This requests just the books. A thin market may have fewer than five populated levels. An empty book is flagged. Spot indices have no depth.
+
 ### Fetch candles
 
 Copy current codes from a snapshot's quotes query in its manifest. Use NIDX and BIDX for indices, NFO and BFO for active contracts. Example using the documented NIFTY 50 ID and an illustrative session in Indian Standard Time (end exclusive):

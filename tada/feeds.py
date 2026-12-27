@@ -88,13 +88,25 @@ def snapshot(archive, symbols, strikes, expiry):
         underlying = index_id(master, exchange, names)
         ids = contracts(archive, symbol, exchange, underlying, strikes, expiry)
         codes = [f"{spot}_{underlying}"] + [f"{derivative}_{i}" for i in ids]
-        for group in batches(list(dict.fromkeys(codes)), 1000):
-            quotes = archive.fetch("quotes/full", **{"scrip-codes": ",".join(group)})
-            if not isinstance(quotes, dict):
-                raise FetchError("Invalid quotes response")
-            for code in group:
-                if not isinstance(quotes.get(code), dict) or not quotes[code]:
-                    archive.issues.append(f"Missing quote for {code}")
+        quotes(archive, list(dict.fromkeys(codes)))
+
+
+def quotes(archive, codes, *, depth_only=False):
+    path = "quotes/mkt" if depth_only else "quotes/full"
+    for group in batches(codes, 1000):
+        result = archive.fetch(path, **{"scrip-codes": ",".join(group)})
+        if not isinstance(result, dict):
+            raise FetchError("Invalid quotes response")
+        for code in group:
+            quote = result.get(code)
+            if not isinstance(quote, dict) or not quote:
+                archive.issues.append(f"Missing quote for {code}")
+            elif depth_only:
+                books = quote.get("market_depth")
+                book = books.get(code) if isinstance(books, dict) else None
+                levels = book.get("depth") if isinstance(book, dict) else None
+                if not isinstance(levels, list) or not levels:
+                    archive.issues.append(f"Empty book for {code}")
 
 
 # Stay strictly below the provider's range cap to avoid silent truncation.

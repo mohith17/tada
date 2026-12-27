@@ -116,6 +116,25 @@ class CaptureTests(unittest.TestCase):
         self.assertFalse(self.manifest()["files"])
         self.assertNotIn("test-only", self.output.getvalue())
 
+    def test_contract_books(self):
+        codes = ["NFO_32", "BFO_33"]
+        book = {"depth": [{"buy": {"price": "2.50"}, "sell": {"price": "2.55"}}] * 5}
+        self.get.side_effect = None
+        self.get.return_value = reply({c: {"market_depth": {c: book}} for c in codes})
+        self.assertEqual(main(["depth", *codes]), 0)
+        self.get.assert_called_once_with("quotes/mkt", {"scrip-codes": ",".join(codes)})
+
+    def test_index_book_rejected(self):
+        with self.assertRaises(SystemExit):
+            main(["depth", "NIDX_11"])
+        self.get.assert_not_called()
+
+    def test_empty_book(self):
+        self.get.side_effect = None
+        self.get.return_value = reply({"BFO_33": {"market_depth": {}}})
+        self.assertEqual(main(["depth", "BFO_33"]), 1)
+        self.assertEqual(self.manifest()["status"], "partial")
+
     def test_missing_token(self):
         del os.environ["INDSTOCKS_ACCESS_TOKEN"]
         with self.assertRaises(SystemExit):

@@ -6,7 +6,7 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 from .client import Archive, Client, FetchError
-from .feeds import INDICES, WINDOW_DAYS, history, snapshot
+from .feeds import INDICES, WINDOW_DAYS, history, quotes, snapshot
 
 
 def ist(value):
@@ -24,6 +24,8 @@ def main(argv=None):
     snap.add_argument("--index", choices=INDICES)
     snap.add_argument("--expiry", type=date.fromisoformat, help="YYYY-MM-DD for a single index")
     snap.add_argument("--strikes", type=int, default=10, help="1 to 50 on each side of ATM")
+    depth = commands.add_parser("depth", help="Capture five-level books for active F&O codes")
+    depth.add_argument("codes", nargs="+")
     hist = commands.add_parser("history", help="Fetch active instruments' OHLCV in IST")
     hist.add_argument("codes", nargs="+")
     hist.add_argument("--start", type=ist, required=True)
@@ -35,6 +37,9 @@ def main(argv=None):
             parser.error("Choose one --index with --expiry")
         if not 1 <= args.strikes <= 50:
             parser.error("--strikes must be 1 to 50")
+    if args.command == "depth":
+        if any(not re.fullmatch(r"[NB]FO_[0-9]+", c) for c in args.codes):
+            parser.error("Depth requires NFO_ or BFO_ followed by a numeric ID")
     if args.command == "history":
         if args.start >= args.end:
             parser.error("--start must precede --end")
@@ -53,6 +58,8 @@ def main(argv=None):
         elif args.command == "snapshot":
             symbols = [args.index] if args.index else list(INDICES)
             snapshot(archive, symbols, args.strikes, args.expiry)
+        elif args.command == "depth":
+            quotes(archive, list(dict.fromkeys(args.codes)), depth_only=True)
         else:
             history(archive, list(dict.fromkeys(args.codes)), args.start, args.end, args.interval)
     except (FetchError, ValueError, TypeError, OSError) as exc:
