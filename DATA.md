@@ -6,13 +6,13 @@ We want a repeatable record of what an F&O trader could see at a given time. Our
 
 |Priority|Data|INDstocks source|Progress|
 |---|---|---|---|
-|Core|Spot ID, last price, daily OHLC and previous close|[Index master](https://api-docs.indstocks.com/instruments/) and [full quotes](https://api-docs.indstocks.com/MarketQuote/) using NIDX or BIDX|In progress|
-|Core|Expiry calendar, current futures IDs, symbols and lot sizes|[Expiries and FUTIDX search](https://api-docs.indstocks.com/contracts/)|In progress|
-|Core|Strike, call and put IDs, prices, volume, OI, previous OI, best bid/ask and sizes|[Option chain](https://api-docs.indstocks.com/utility/#option-chain) for one listed expiry per index|In progress|
-|Core|Provider IV (%) and delta, gamma, theta, vega per leg|Same chain response, no local calculation|In progress|
-|Core|Futures and options quotes, OI where available, five bid/ask levels and quantities|Full quotes using NFO or BFO|In progress|
-|Core|OHLCV for spot and selected active contracts|[Historical candles](https://api-docs.indstocks.com/historicalData/) starting with one-minute bars|In progress|
-|Reference|Lot and tick sizes, strike and expiry metadata|F&O master CSV, refresh each trading day|In progress|
+|Core|Spot ID, last price, daily OHLC and previous close|[Index master](https://api-docs.indstocks.com/instruments/) and [full quotes](https://api-docs.indstocks.com/MarketQuote/) using NIDX or BIDX|Implemented, offline tested|
+|Core|Expiry calendar, current futures IDs, symbols and lot sizes|[Expiries and FUTIDX search](https://api-docs.indstocks.com/contracts/)|Implemented, offline tested|
+|Core|Strike, call and put IDs, prices, volume, OI, previous OI, best bid/ask and sizes|[Option chain](https://api-docs.indstocks.com/utility/#option-chain) for one listed expiry per index|Implemented, offline tested|
+|Core|Provider IV (%) and delta, gamma, theta, vega per leg|Same chain response, no local calculation|Implemented, offline tested|
+|Core|Futures and options quotes, OI where available, five bid/ask levels and quantities|Full quotes using NFO or BFO|Implemented, offline tested|
+|Core|OHLCV for spot and selected active contracts|[Historical candles](https://api-docs.indstocks.com/historicalData/) starting with one-minute bars|Implemented, offline tested|
+|Reference|Lot and tick sizes, strike and expiry metadata|F&O master CSV, refresh each trading day|Implemented, offline tested|
 |Later|Expired contract history|Expired search and candles by trading symbol. Exchange IDs can be reused.|Planned|
 |Later|Intraday OI and depth history|Archive repeated snapshots or [WebSocket updates](https://api-docs.indstocks.com/Websockets/). Candles alone lack OI and depth.|Planned|
 
@@ -30,4 +30,4 @@ We want a repeatable record of what an F&O trader could see at a given time. Our
 - [ ] Check one completed session of one-minute candles against the trading calendar. Record gaps, null windows, duplicate timestamps and missing codes.
 - [ ] Repeat after token rotation and expiry rollover. Confirm data retention and redistribution rights before offering a product to other users.
 
-Update this file when a source, test result or requirement changes. No live samples have been verified yet.
+Current work is authenticated verification. The API host responded to a request without credentials and required authorization. Offline tests use synthetic data. No live samples have been verified yet. Update this file when a source, test result or requirement changes.
