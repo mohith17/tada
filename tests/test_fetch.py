@@ -72,6 +72,26 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(quotes, ["NIDX_11,NFO_31,NFO_32,NFO_33", "BIDX_21,BFO_31,BFO_32,BFO_33"])
         self.assertEqual(next(Path("data/raw").glob("*/*.csv")).read_bytes(), MASTER)
 
+    def test_blank_chain_ids_use_exact_master_match(self):
+        def blank_ids(path, params):
+            if path == "option-chain":
+                return reply({"expiry": params["expiry"], "strikes": {
+                    "82200": {"ce": {"security_id": ""}, "pe": {"security_id": ""}}}})
+            if params.get("source") == "fno":
+                return (b"EXCH,SEGMENT,SECURITY_ID,INSTRUMENT_NAME,UNDERLYING_SCRIP_NAME,"
+                        b"EXPIRY_DATE,STRIKE_PRICE,OPTION_TYPE\n"
+                        b"BSE,D,41,OPTIDX,SENSEX,08/18/2026 14:00,82200.00000,CE\n"
+                        b"BSE,D,42,OPTIDX,SENSEX,08/25/2026 14:00,82200,PE\n"
+                        b"BSE,D,43,OPTIDX,SENSEX,08/18/2026 14:00,82200,PE\n"
+                        b"BSE,D,44,OPTIDX,SENSEX,08/18/2026 14:00,82200,PE\n")
+            return broker(path, params)
+
+        self.get.side_effect = blank_ids
+        self.assertEqual(main(["snapshot", "--index", "SENSEX"]), 1)
+        manifest = self.manifest()
+        self.assertEqual(manifest["files"][-1]["query"]["scrip-codes"], "BIDX_21,BFO_31,BFO_41")
+        self.assertEqual(manifest["issues"], ["Unresolved ID for SENSEX 2026-08-18 82200 pe"])
+
     def test_masters(self):
         self.assertEqual(main(["masters"]), 0)
         self.assertEqual([f["query"]["source"] for f in self.manifest()["files"]], ["index", "fno"])
@@ -100,7 +120,7 @@ class CaptureTests(unittest.TestCase):
         queries = [f["query"] for f in self.manifest()["files"]]
         self.assertEqual(len(queries), 4)
         self.assertEqual(queries[0]["start_time"], 1785555900000)
-        self.assertEqual(queries[0]["end_time"], queries[2]["start_time"])
+        self.assertEqual(queries[0]["end_time"] + 1, queries[2]["start_time"])
         self.assertEqual(queries[3]["scrip-codes"], "NFO_5")
 
     def test_null_history(self):

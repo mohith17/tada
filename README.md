@@ -38,7 +38,7 @@ python -m tada snapshot
 python -m tada snapshot --index SENSEX --strikes 3
 ```
 
-The snapshot reads the index master itself. It saves the expiry list, futures search, chain and full quotes for spot and the returned contracts. To select a different listed expiry add `--expiry YYYY-MM-DD` with `--index NIFTY` or `--index SENSEX`. The chain supports 1–50 strikes per side. Run separate commands to capture multiple expiries.
+The snapshot reads the index master itself. It saves the expiry list, futures search, chain and full quotes for spot and the returned contracts. If a chain omits contract IDs, the snapshot downloads the F&O master and requires a unique match on exchange, index, expiry, strike and side. Unresolved legs are flagged. To select a different listed expiry add `--expiry YYYY-MM-DD` with `--index NIFTY` or `--index SENSEX`. The chain supports 1–50 strikes per side. Run separate commands to capture multiple expiries.
 
 ### Capture five-level market depth
 

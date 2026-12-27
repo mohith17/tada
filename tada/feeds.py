@@ -2,6 +2,7 @@
 
 import csv
 import io
+from decimal import Decimal, InvalidOperation
 from datetime import date, timedelta
 
 from .client import FetchError
@@ -50,6 +51,25 @@ def futures(archive, symbol):
         page += 1
 
 
+def option_ids(archive, symbol, exchange, expiry):
+    # Some chains include market fields but leave all security IDs blank.
+    master = archive.fetch("instruments", source="fno")
+    matches = {}
+    for row in csv.DictReader(io.StringIO(master)):
+        if (row.get("EXCH") != exchange or row.get("INSTRUMENT_NAME") != "OPTIDX"
+                or row.get("UNDERLYING_SCRIP_NAME") != symbol
+                or (row.get("EXPIRY_DATE") or "").split(" ")[0] != expiry.strftime("%m/%d/%Y")):
+            continue
+        try:
+            key = (Decimal(row["STRIKE_PRICE"]), row["OPTION_TYPE"])
+        except (KeyError, InvalidOperation, TypeError):
+            continue
+        value = row.get("SECURITY_ID")
+        if value and value.isdigit():
+            matches.setdefault(key, set()).add(value)
+    return matches
+
+
 def contracts(archive, symbol, exchange, underlying, strikes, requested):
     dates = archive.fetch("instruments/expiries", underlying=symbol, segment="DERIVATIVE")
     if not isinstance(dates, list) or not dates:
@@ -67,12 +87,26 @@ def contracts(archive, symbol, exchange, underlying, strikes, requested):
     if (not isinstance(chain, dict) or chain.get("expiry") != expiry.isoformat()
             or not isinstance(chain.get("strikes"), dict) or not chain["strikes"]):
         raise FetchError(f"Empty or mismatched {symbol} chain")
+    fallback = None
     for strike, pair in chain["strikes"].items():
         for side in ("ce", "pe"):
             if not isinstance(pair, dict) or not pair.get(side):
                 archive.issues.append(f"Missing {symbol} {strike} {side}")
                 continue
-            ids.append(security_id(pair[side]))
+            leg = pair[side]
+            if isinstance(leg, dict) and leg.get("security_id"):
+                ids.append(security_id(leg))
+                continue
+            if fallback is None:
+                fallback = option_ids(archive, symbol, exchange, expiry)
+            try:
+                matches = fallback.get((Decimal(strike), side.upper()), set())
+            except InvalidOperation:
+                matches = set()
+            if len(matches) == 1:
+                ids.extend(matches)
+            else:
+                archive.issues.append(f"Unresolved ID for {symbol} {expiry} {strike} {side}")
     return ids
 
 
@@ -120,8 +154,9 @@ def history(archive, codes, start, end, interval):
         stop = min(end, start + timedelta(days=WINDOW_DAYS[interval]))
         for group in batches(codes, 5):
             data = archive.fetch(f"historical/{interval}",
-                                 start_time=int(start.timestamp() * 1000),
-                                 end_time=int(stop.timestamp() * 1000),
+                                 start_time=round(start.timestamp() * 1000),
+                                 # INDstocks includes the exact end minute in live responses.
+                                 end_time=round(stop.timestamp() * 1000) - 1,
                                  **{"scrip-codes": ",".join(group)})
             if not isinstance(data, dict):
                 raise FetchError("Invalid history response")
